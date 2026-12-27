@@ -1,0 +1,18 @@
+/config.yaml
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=600
+
+/sub
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=600
+
+/clash
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=600
+
+/api/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-store
+
+/index.html
+  Cache-Control: public, max-age=300

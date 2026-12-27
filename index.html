@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>节点统计 · 自动生成订阅链接</title>
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --primary: #2563eb;
+    --primary-soft: #eff6ff;
+    --ok: #059669;
+    --ok-soft: #ecfdf5;
+    --warn: #d97706;
+    --warn-soft: #fffbeb;
+    --err: #dc2626;
+    --err-soft: #fef2f2;
+    --shadow: 0 1px 3px rgba(15,23,42,.06), 0 8px 24px rgba(15,23,42,.04);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 56px; }
+  header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+  h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .badge.err { background: var(--err-soft); color: var(--err); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 20px 22px; margin-bottom: 18px; }
+  .card h2 { margin: 0 0 14px; font-size: 15px; font-weight: 650; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .card h2 small { font-weight: 400; color: var(--muted); font-size: 12px; }
+
+  .sub-box { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+  .sub-box input {
+    flex: 1 1 320px; min-width: 0; padding: 11px 14px; border: 1px solid var(--line);
+    border-radius: 9px; background: #f8fafc; color: var(--text); font: 600 13px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  button {
+    border: 0; border-radius: 9px; padding: 10px 18px; font-size: 13px; font-weight: 600; cursor: pointer;
+    transition: transform .06s ease, opacity .15s ease;
+  }
+  button:active { transform: translateY(1px); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { opacity: .92; }
+  .btn-ghost { background: #f1f5f9; color: var(--text); border: 1px solid var(--line); }
+  .btn-ghost:hover { background: #e2e8f0; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; color: var(--muted); font-size: 12px; }
+  .meta b { color: var(--text); font-weight: 600; }
+
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin-bottom: 18px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow); }
+  .kpi .label { color: var(--muted); font-size: 12px; }
+  .kpi .num { font-size: 30px; font-weight: 700; line-height: 1.25; margin-top: 4px; letter-spacing: -.03em; }
+  .kpi .foot { color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 780px) { .grid { grid-template-columns: repeat(2, minmax(0,1fr)); } .two { grid-template-columns: 1fr; } }
+  .bar-row { display: grid; grid-template-columns: 118px 1fr 42px; align-items: center; gap: 10px; margin: 8px 0; font-size: 12px; }
+  .bar-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+  .bar-row .track { height: 9px; background: #eef2f7; border-radius: 999px; overflow: hidden; }
+  .bar-row .fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+  .bar-row .val { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; background: #f8fafc; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .url-cell { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, Consolas, monospace; color: var(--muted); }
+  .err-text { color: var(--err); }
+  .table-wrap { overflow-x: auto; }
+  details { margin-top: 12px; font-size: 12px; color: var(--muted); }
+  summary { cursor: pointer; color: var(--primary); font-weight: 600; }
+  code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, Consolas, monospace; }
+  .toast { position: fixed; right: 20px; bottom: 20px; background: #111827; color: #fff; padding: 10px 16px; border-radius: 9px; font-size: 13px; opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: none; }
+  .empty { color: var(--muted); text-align: center; padding: 26px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>节点统计 · 自动订阅链接</h1>
+      <div class="sub">Cloudflare Pages 定时自动抓取 GitLab 配置 · 去重合并 · 统计展示 · 生成 Clash 订阅</div>
+    </div>
+    <div id="statusBadge" class="badge warn"><span class="dot"></span>加载中</div>
+  </header>
+
+  <section class="card">
+    <h2>订阅链接 <small>可直接导入 Clash / Meta / OpenClash / Shadowrocket</small></h2>
+    <div class="sub-box">
+      <input id="subUrl" readonly value="">
+      <button class="btn-primary" id="copyBtn">复制链接</button>
+      <a href="/config.yaml" target="_blank" rel="noopener"><button class="btn-ghost" type="button">查看 YAML</button></a>
+      <button class="btn-ghost" id="refreshBtn" type="button">立即刷新</button>
+    </div>
+    <div class="meta" id="metaLine">正在获取统计信息…</div>
+  </section>
+
+  <div class="grid">
+    <div class="kpi"><div class="label">合并后节点总数</div><div class="num" id="kpiTotal">-</div><div class="foot">已自动去重</div></div>
+    <div class="kpi"><div class="label">有效来源</div><div class="num" id="kpiSources">-</div><div class="foot" id="kpiSourcesFoot">-</div></div>
+    <div class="kpi"><div class="label">协议类型</div><div class="num" id="kpiTypes">-</div><div class="foot">种协议</div></div>
+    <div class="kpi"><div class="label">订阅拉取次数</div><div class="num" id="kpiHits">-</div><div class="foot" id="kpiHitsFoot">绑定 STATS_KV 后统计</div></div>
+  </div>
+
+  <div class="two">
+    <section class="card">
+      <h2>协议分布 <small>按节点类型</small></h2>
+      <div id="typeBars"><div class="empty">加载中…</div></div>
+    </section>
+    <section class="card">
+      <h2>地区分布 <small>Top 10</small></h2>
+      <div id="regionBars"><div class="empty">加载中…</div></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>来源明细 <small id="sourceHint"></small></h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>来源 ID</th><th>状态</th><th class="num">节点</th><th class="num">耗时</th><th class="num">大小</th><th>地址 / 错误</th></tr></thead>
+        <tbody id="sourceRows"><tr><td colspan="7" class="empty">加载中…</td></tr></tbody>
+      </table>
+    </div>
+    <details>
+      <summary>如何启用跨节点缓存与访问次数统计（可选）</summary>
+      <p style="margin:8px 0 0">在 Cloudflare 面板创建两个 KV 命名空间，并在 Pages 项目「设置 → 函数 → KV 绑定」中绑定：</p>
+      <ul style="margin:6px 0;padding-left:20px">
+        <li>变量名 <code>SUB_CACHE</code>：缓存合并结果 30 分钟，减少重复抓取。</li>
+        <li>变量名 <code>STATS_KV</code>：统计订阅链接被拉取的总次数与今日次数。</li>
+        <li>可选环境变量 <code>REFRESH_TOKEN</code>：带 token 手动刷新可绕过 60 秒冷却；<code>GEO_ENABLED=false</code> 可关闭归属地查询。</li>
+      </ul>
+    </details>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const isLocalPreview = location.protocol === 'file:';
+const subUrl = isLocalPreview ? '部署后生成：https://你的项目名.pages.dev/config.yaml' : location.origin + '/config.yaml';
+$('subUrl').value = subUrl;
+if (isLocalPreview) {
+  $('copyBtn').disabled = true;
+  $('refreshBtn').disabled = true;
+  $('copyBtn').style.opacity = $('refreshBtn').style.opacity = '.5';
+}
+
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function bars(container, obj, limit = 10) {
+  const entries = Object.entries(obj || {}).slice(0, limit);
+  if (!entries.length) { container.innerHTML = '<div class="empty">暂无数据</div>'; return; }
+  const max = Math.max(...entries.map(([, v]) => v), 1);
+  container.innerHTML = entries.map(([k, v]) => `
+    <div class="bar-row">
+      <div class="name" title="${escapeHtml(k)}">${escapeHtml(k)}</div>
+      <div class="track"><div class="fill" style="width:${Math.max(4, (v / max) * 100)}%"></div></div>
+      <div class="val">${v}</div>
+    </div>`).join('');
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+function fmtTime(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '-' : d.toLocaleString('zh-CN', { hour12: false });
+}
+
+function render(d) {
+  const badge = $('statusBadge');
+  if (d.failedSources > 0) {
+    badge.className = 'badge warn';
+    badge.innerHTML = '<span class="dot"></span>部分来源异常';
+  } else {
+    badge.className = 'badge ok';
+    badge.innerHTML = '<span class="dot"></span>运行正常';
+  }
+
+  $('kpiTotal').textContent = d.total ?? '-';
+  $('kpiSources').textContent = `${d.okSources ?? '-'} / ${d.sourceCount ?? d.sources?.length ?? '-'}`;
+  $('kpiSourcesFoot').textContent = d.failedSources ? `${d.failedSources} 个来源失败` : '全部来源可用';
+  $('kpiTypes').textContent = Object.keys(d.byType || {}).length;
+
+  const hits = d.hits;
+  $('kpiHits').textContent = hits ? hits.total : '-';
+  $('kpiHitsFoot').textContent = hits
+    ? `今日 ${hits.today} 次 · 最近 ${fmtTime(hits.lastHitAt)}`
+    : '绑定 STATS_KV 后统计';
+
+  const cacheLabel = { kv: 'KV 缓存', 'cache-api': '边缘缓存', memory: '内存缓存', origin: '实时抓取', none: '实时抓取' }[d.cacheSource] || d.cacheSource;
+  $('metaLine').innerHTML = `
+    <span>生成时间：<b>${fmtTime(d.generatedAt)}</b></span>
+    <span>下次自动更新：<b>${fmtTime(d.nextRefreshAt)}</b></span>
+    <span>当前数据：<b>${escapeHtml(cacheLabel)}</b></span>
+    <span>归属地：<b>${d.geoAvailable ? '已启用' : '未启用（不影响订阅）'}</b></span>`;
+
+  bars($('typeBars'), d.byType, 12);
+  bars($('regionBars'), d.byRegion, 10);
+  $('sourceHint').textContent = `共 ${d.sources?.length || 0} 个源 · ${d.okSources} 成功 / ${d.failedSources} 失败`;
+
+  $('sourceRows').innerHTML = (d.sources || []).map((s) => `
+    <tr>
+      <td>${escapeHtml(s.group)}</td>
+      <td>${escapeHtml(s.id)}</td>
+      <td>${s.ok ? '<span class="badge ok">正常</span>' : '<span class="badge err">失败</span>'}</td>
+      <td class="num">${s.count}</td>
+      <td class="num">${s.ms} ms</td>
+      <td class="num">${(s.bytes / 1024).toFixed(1)} KB</td>
+      <td class="url-cell" title="${escapeHtml(s.error || s.url)}">${escapeHtml(s.error || s.url)}</td>
+    </tr>`).join('') || '<tr><td colspan="7" class="empty">暂无来源数据</td></tr>';
+}
+
+function renderLocalDemo() {
+  render({
+    total: 22, okSources: 24, failedSources: 0, sourceCount: 24,
+    byType: { hysteria: 11, hysteria2: 4, vless: 4, shadowquic: 2, mieru: 1 },
+    byRegion: { '美国-圣何塞': 6, '法国-巴黎': 3, '美国-纽约': 2, '中国香港': 2, '日本-东京': 1 },
+    generatedAt: new Date().toISOString(),
+    nextRefreshAt: new Date(Date.now() + 1800000).toISOString(),
+    cacheSource: 'origin', cached: false, geoAvailable: true, hits: null,
+    sources: Array.from({ length: 24 }, (_, i) => ({ id: 'source-' + (i + 1), group: '示例', ok: true, count: 1, ms: 120 + i * 7, bytes: 2400, url: 'https://gitlab.com/...' })),
+  });
+  $('metaLine').innerHTML = '<b>本地静态预览（示例数据）</b>：部署到 Cloudflare Pages 后自动显示实时节点统计与订阅链接。';
+  $('statusBadge').className = 'badge warn';
+  $('statusBadge').innerHTML = '<span class="dot"></span>示例预览';
+}
+
+async function load(url = '/api/stats') {
+  if (location.protocol === 'file:') { renderLocalDemo(); return; }
+  try {
+    const r = await fetch(url, { cache: 'no-store' });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
+    render(d);
+  } catch (e) {
+    $('statusBadge').className = 'badge err';
+    $('statusBadge').innerHTML = '<span class="dot"></span>获取失败';
+    $('metaLine').textContent = '统计接口请求失败：' + e.message;
+  }
+}
+
+$('copyBtn').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(subUrl);
+    toast('订阅链接已复制');
+  } catch (_) {
+    $('subUrl').select();
+    document.execCommand('copy');
+    toast('订阅链接已复制');
+  }
+};
+
+$('refreshBtn').onclick = async () => {
+  const btn = $('refreshBtn');
+  btn.disabled = true;
+  btn.textContent = '刷新中…';
+  await load('/api/refresh');
+  btn.disabled = false;
+  btn.textContent = '立即刷新';
+  toast('已重新抓取并统计');
+};
+
+load();
+</script>
+</body>
+</html>
