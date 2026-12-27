@@ -138,7 +138,8 @@
       <ul style="margin:6px 0;padding-left:20px">
         <li>变量名 <code>SUB_CACHE</code>：缓存合并结果 30 分钟，减少重复抓取。</li>
         <li>变量名 <code>STATS_KV</code>：统计订阅链接被拉取的总次数与今日次数。</li>
-        <li>可选环境变量 <code>REFRESH_TOKEN</code>：带 token 手动刷新可绕过 60 秒冷却；<code>GEO_ENABLED=false</code> 可关闭归属地查询。</li>
+        <li>可选环境变量 <code>REFRESH_TOKEN</code>：带 token 手动刷新可绕过 60 秒冷却；<code>GEO_ENABLED=false</code> 可关闭归属地查询；<code>GEO_SOURCE=ipwho</code> 强制只走 HTTPS 归属地源。</li>
+        <li>归属地结果会缓存 7 天，避免反复请求外部 IP 库被限流。</li>
       </ul>
     </details>
   </section>
@@ -273,10 +274,18 @@ $('refreshBtn').onclick = async () => {
   const btn = $('refreshBtn');
   btn.disabled = true;
   btn.textContent = '刷新中…';
-  await load('/api/refresh');
-  btn.disabled = false;
-  btn.textContent = '立即刷新';
-  toast('已重新抓取并统计');
+  try {
+    const r = await fetch('/api/refresh', { cache: 'no-store' });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
+    render(d);
+    toast(d.cooldown ? `缓存有效，${d.waitSeconds} 秒后可强制刷新` : '已重新抓取并统计');
+  } catch (e) {
+    toast('刷新失败：' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '立即刷新';
+  }
 };
 
 load();

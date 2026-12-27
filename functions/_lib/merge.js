@@ -426,7 +426,11 @@ function parseSource(source, text) {
   return items;
 }
 
-// ---------- 归属地批量查询（尽力而为，失败不影响订阅生成） ----------
+// ---------- 归属地查询：KV/内存缓存 + ip-api HTTP 批量 + ipwho.is HTTPS 兜底 ----------
+const GEO_CACHE_PREFIX = 'geo:v1:';
+const GEO_CACHE_TTL = 7 * 24 * 3600; // 7 天
+const memGeo = new Map(); // isolate 内兜底缓存
+
 async function mapWithConcurrency(items, limit, worker) {
   const results = new Array(items.length);
   let idx = 0;
@@ -448,63 +452,118 @@ function formatGeo(r) {
   return loc || '';
 }
 
+function formatGeoWhoIs(r) {
+  if (!r || r.success === false || r.error) return '';
+  let loc = r.country || '';
+  if (r.city) loc = `${loc}-${r.city}`;
+  else if (r.region) loc = `${loc}-${r.region}`;
+  return loc || '';
+}
+
+async function readGeoCache(env, keys) {
+  const map = new Map();
+  if (env && env.SUB_CACHE && keys.length) {
+    try {
+      const res = await env.SUB_CACHE.get(
+        keys.slice(0, 100).map((k) => GEO_CACHE_PREFIX + k),
+        'text'
+      );
+      if (res) {
+        const iter = res instanceof Map ? res.entries() : Object.entries(res);
+        for (const [k, v] of iter) {
+          if (typeof v === 'string' && v) map.set(k.slice(GEO_CACHE_PREFIX.length), v);
+        }
+      }
+    } catch (_) {}
+  }
+  for (const k of keys) {
+    if (!map.has(k) && memGeo.has(k)) map.set(k, memGeo.get(k));
+  }
+  return map;
+}
+
+export function saveGeoCache(env, ctx, entries) {
+  if (!entries || !entries.length) return;
+  const slice = entries.slice(0, 25);
+  for (const [k, v] of slice) memGeo.set(k, v);
+  if (!env || !env.SUB_CACHE) return;
+  const p = Promise.all(
+    slice.map(([k, v]) =>
+      env.SUB_CACHE.put(GEO_CACHE_PREFIX + k, v, { expirationTtl: GEO_CACHE_TTL }).catch(() => {})
+    )
+  );
+  if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(p);
+  else p.catch(() => {});
+}
+
 async function lookupGeo(keys, env = {}, fetchImpl = fetch) {
   const unique = [...new Set(keys.filter(Boolean))];
-  const map = new Map();
-  if (!unique.length) return map;
-  if (env.GEO_ENABLED === 'false') return map;
+  const map = await readGeoCache(env, unique);
+  const toCache = [];
+  if (!unique.length || env.GEO_ENABLED === 'false') return { map, toCache };
 
-  // ip-api.com 免费版仅支持 HTTP（HTTPS 会返回 403 SSL unavailable）
-  const batchEndpoint = env.GEO_ENDPOINT || 'http://ip-api.com/batch?lang=zh-CN&fields=status,country,regionName,city,query';
-  const chunks = [];
-  for (let i = 0; i < unique.length; i += 10) chunks.push(unique.slice(i, i + 10));
+  // 1) ip-api.com 免费版仅支持 HTTP（HTTPS 返回 403 SSL unavailable），1 次请求可查 10 个 IP
+  if (env.GEO_SOURCE !== 'ipwho') {
+    const batchEndpoint = env.GEO_ENDPOINT || 'http://ip-api.com/batch?lang=zh-CN&fields=status,country,regionName,city,query';
+    const missingBatch = unique.filter((k) => !map.has(k));
+    const chunks = [];
+    for (let i = 0; i < missingBatch.length; i += 10) chunks.push(missingBatch.slice(i, i + 10));
 
-  for (const chunk of chunks) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const ac = new AbortController();
-      const timer = setTimeout(() => ac.abort(), 8000);
-      try {
-        const resp = await fetchImpl(batchEndpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(chunk),
-          signal: ac.signal,
-        });
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        const rows = await resp.json();
-        if (!Array.isArray(rows)) throw new Error('bad batch response');
-        for (const r of rows) {
-          const loc = formatGeo(r);
-          if (loc) map.set(String(r.query), loc);
+    for (const chunk of chunks) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const ac = new AbortController();
+        const timer = setTimeout(() => ac.abort(), 8000);
+        try {
+          const resp = await fetchImpl(batchEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(chunk),
+            signal: ac.signal,
+          });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const rows = await resp.json();
+          if (!Array.isArray(rows)) throw new Error('bad batch response');
+          for (const r of rows) {
+            const loc = formatGeo(r);
+            const key = String(r.query);
+            if (loc && unique.includes(key)) {
+              if (!map.has(key)) toCache.push([key, loc]);
+              map.set(key, loc);
+            }
+          }
+          break;
+        } catch (_) {
+          if (attempt === 0) await new Promise((r) => setTimeout(r, 400));
+        } finally {
+          clearTimeout(timer);
         }
-        break;
-      } catch (_) {
-        if (attempt === 0) await new Promise((r) => setTimeout(r, 500));
-      } finally {
-        clearTimeout(timer);
       }
     }
   }
 
-  // 批量接口被限流时，对缺失的 key 逐个补查（限制 18 个，避免超出免费版 50 子请求上限）
+  // 2) HTTPS 兜底：ipwho.is 免费版支持 HTTPS 与中文（繁体城市名），对仍缺失的 IP 补查
+  // 限制 18 个，确保 24 个源 + 3 次批量 + 18 次单查 < 50 子请求（Workers 免费版上限）
   const missing = unique.filter((k) => !map.has(k)).slice(0, 18);
   if (missing.length) {
-    await mapWithConcurrency(missing, 5, async (key) => {
+    await mapWithConcurrency(missing, 4, async (key) => {
       const ac = new AbortController();
-      const timer = setTimeout(() => ac.abort(), 5000);
+      const timer = setTimeout(() => ac.abort(), 6000);
       try {
-        const url = `http://ip-api.com/json/${encodeURIComponent(key)}?lang=zh-CN&fields=status,country,regionName,city`;
+        const url = `https://ipwho.is/${encodeURIComponent(key)}?lang=zh-CN`;
         const resp = await fetchImpl(url, { signal: ac.signal });
         if (!resp.ok) return;
-        const loc = formatGeo(await resp.json());
-        if (loc) map.set(key, loc);
+        const loc = formatGeoWhoIs(await resp.json());
+        if (loc) {
+          toCache.push([key, loc]);
+          map.set(key, loc);
+        }
       } catch (_) {
       } finally {
         clearTimeout(timer);
       }
     });
   }
-  return map;
+  return { map, toCache };
 }
 
 async function fetchSource(source, fetchImpl) {
@@ -615,7 +674,7 @@ export async function fetchAndMerge({ env = {}, fetchImpl = fetch } = {}) {
     });
   }
 
-  const geoMap = await lookupGeo(geoTargets, env, fetchImpl);
+  const { map: geoMap, toCache: geoToCache } = await lookupGeo(geoTargets, env, fetchImpl);
 
   const names = [];
   for (const entry of entries) {
@@ -668,5 +727,5 @@ export async function fetchAndMerge({ env = {}, fetchImpl = fetch } = {}) {
     generatedAt: new Date().toISOString(),
   };
 
-  return { yaml, stats };
+  return { yaml, stats, geoToCache };
 }

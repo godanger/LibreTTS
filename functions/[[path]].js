@@ -1,8 +1,8 @@
 // Cloudflare Pages Functions：自动统计节点并生成 Clash 订阅链接
-import { fetchAndMerge, CACHE_TTL_SECONDS, SOURCES } from './_lib/merge.js';
+import { fetchAndMerge, saveGeoCache, CACHE_TTL_SECONDS, SOURCES } from './_lib/merge.js';
 
-const CACHE_KEY = 'merged:config:v4'; // v4: 修复 ip-api HTTP 批量接口，节点名称带国旗+归属地
-const CACHE_URL = 'https://subscription.internal/__merged_v4__';
+const CACHE_KEY = 'merged:config:v5'; // v5: 归属地缓存 + ipwho.is HTTPS 兜底
+const CACHE_URL = 'https://subscription.internal/__merged_v5__';
 const REFRESH_COOLDOWN_MS = 60 * 1000;
 
 const SUB_PATHS = new Set(['/config.yaml', '/sub', '/clash', '/clash.yaml', '/subscription']);
@@ -85,6 +85,8 @@ async function getData(env, ctx, force = false) {
   if (cached && fresh.stats.okSources < Math.ceil(cached.stats.okSources * 0.5)) {
     return { ...cached, cacheSource: `${cached.cacheSource}-stale`, cached: true, stale: true };
   }
+  saveGeoCache(env, ctx, fresh.geoToCache);
+  delete fresh.geoToCache;
   fresh.generatedAt = fresh.stats.generatedAt;
   await writeCache(env, ctx, fresh);
   return { ...fresh, cacheSource: 'origin', cached: false };
@@ -181,7 +183,9 @@ export async function onRequestGet(context) {
     const hasToken = env && env.REFRESH_TOKEN && token === env.REFRESH_TOKEN;
     if (!hasToken && now - lastForceRefresh < REFRESH_COOLDOWN_MS) {
       const wait = Math.ceil((REFRESH_COOLDOWN_MS - (now - lastForceRefresh)) / 1000);
-      return json({ error: `刷新过于频繁，请 ${wait} 秒后再试` }, 429);
+      const cached = await getData(env, ctx, false);
+      const hits = await readHits(env);
+      return json({ refreshed: false, cooldown: true, waitSeconds: wait, ...decorateStats(cached, env, hits) });
     }
     lastForceRefresh = now;
     const data = await getData(env, ctx, true);
