@@ -1,8 +1,8 @@
 // Cloudflare Pages Functions：自动统计节点并生成 Clash 订阅链接
 import { fetchAndMerge, CACHE_TTL_SECONDS, SOURCES } from './_lib/merge.js';
 
-const CACHE_KEY = 'merged:config:v3'; // v3: 节点名称增加国旗前缀
-const CACHE_URL = 'https://subscription.internal/__merged_v3__';
+const CACHE_KEY = 'merged:config:v4'; // v4: 修复 ip-api HTTP 批量接口，节点名称带国旗+归属地
+const CACHE_URL = 'https://subscription.internal/__merged_v4__';
 const REFRESH_COOLDOWN_MS = 60 * 1000;
 
 const SUB_PATHS = new Set(['/config.yaml', '/sub', '/clash', '/clash.yaml', '/subscription']);
@@ -77,11 +77,14 @@ async function writeCache(env, ctx, data) {
 }
 
 async function getData(env, ctx, force = false) {
-  if (!force) {
-    const hit = await readCache(env);
-    if (hit) return hit;
-  }
+  const cached = await readCache(env);
+  if (!force && cached) return cached;
+
   const fresh = await fetchAndMerge({ env: env || {} });
+  // 上游大面积 429 / 故障时，回退到上一版缓存，避免订阅节点骤减
+  if (cached && fresh.stats.okSources < Math.ceil(cached.stats.okSources * 0.5)) {
+    return { ...cached, cacheSource: `${cached.cacheSource}-stale`, cached: true, stale: true };
+  }
   fresh.generatedAt = fresh.stats.generatedAt;
   await writeCache(env, ctx, fresh);
   return { ...fresh, cacheSource: 'origin', cached: false };

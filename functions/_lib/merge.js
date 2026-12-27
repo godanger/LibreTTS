@@ -427,58 +427,103 @@ function parseSource(source, text) {
 }
 
 // ---------- 归属地批量查询（尽力而为，失败不影响订阅生成） ----------
+async function mapWithConcurrency(items, limit, worker) {
+  const results = new Array(items.length);
+  let idx = 0;
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (idx < items.length) {
+      const i = idx++;
+      results[i] = await worker(items[i], i);
+    }
+  });
+  await Promise.all(runners);
+  return results;
+}
+
+function formatGeo(r) {
+  if (r?.status !== 'success') return '';
+  let loc = r.country || '';
+  if (r.city) loc = `${loc}-${r.city}`;
+  else if (r.regionName) loc = `${loc}-${r.regionName}`;
+  return loc || '';
+}
+
 async function lookupGeo(keys, env = {}, fetchImpl = fetch) {
   const unique = [...new Set(keys.filter(Boolean))];
   const map = new Map();
   if (!unique.length) return map;
   if (env.GEO_ENABLED === 'false') return map;
 
-  const endpoint = env.GEO_ENDPOINT || 'https://ip-api.com/batch?lang=zh-CN&fields=status,country,regionName,city,query';
+  // ip-api.com 免费版仅支持 HTTP（HTTPS 会返回 403 SSL unavailable）
+  const batchEndpoint = env.GEO_ENDPOINT || 'http://ip-api.com/batch?lang=zh-CN&fields=status,country,regionName,city,query';
   const chunks = [];
-  for (let i = 0; i < unique.length; i += 100) chunks.push(unique.slice(i, i + 100));
+  for (let i = 0; i < unique.length; i += 10) chunks.push(unique.slice(i, i + 10));
 
   for (const chunk of chunks) {
-    const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), 4000);
-    try {
-      const resp = await fetchImpl(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(chunk),
-        signal: ac.signal,
-      });
-      if (!resp.ok) continue;
-      const rows = await resp.json();
-      if (!Array.isArray(rows)) continue;
-      for (const r of rows) {
-        if (r?.status !== 'success') continue;
-        let loc = r.country || '';
-        if (r.city) loc = `${loc}-${r.city}`;
-        else if (r.regionName) loc = `${loc}-${r.regionName}`;
-        if (loc) map.set(String(r.query), loc);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const ac = new AbortController();
+      const timer = setTimeout(() => ac.abort(), 8000);
+      try {
+        const resp = await fetchImpl(batchEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(chunk),
+          signal: ac.signal,
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const rows = await resp.json();
+        if (!Array.isArray(rows)) throw new Error('bad batch response');
+        for (const r of rows) {
+          const loc = formatGeo(r);
+          if (loc) map.set(String(r.query), loc);
+        }
+        break;
+      } catch (_) {
+        if (attempt === 0) await new Promise((r) => setTimeout(r, 500));
+      } finally {
+        clearTimeout(timer);
       }
-    } catch (_) {
-      // 归属地服务不可用（如免费版限制 / 网络不通）时跳过前缀
-    } finally {
-      clearTimeout(timer);
     }
+  }
+
+  // 批量接口被限流时，对缺失的 key 逐个补查（限制 18 个，避免超出免费版 50 子请求上限）
+  const missing = unique.filter((k) => !map.has(k)).slice(0, 18);
+  if (missing.length) {
+    await mapWithConcurrency(missing, 5, async (key) => {
+      const ac = new AbortController();
+      const timer = setTimeout(() => ac.abort(), 5000);
+      try {
+        const url = `http://ip-api.com/json/${encodeURIComponent(key)}?lang=zh-CN&fields=status,country,regionName,city`;
+        const resp = await fetchImpl(url, { signal: ac.signal });
+        if (!resp.ok) return;
+        const loc = formatGeo(await resp.json());
+        if (loc) map.set(key, loc);
+      } catch (_) {
+      } finally {
+        clearTimeout(timer);
+      }
+    });
   }
   return map;
 }
 
 async function fetchSource(source, fetchImpl) {
   const t0 = Date.now();
-  const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), 15000);
-  try {
-    const resp = await fetchImpl(source.url, { signal: ac.signal });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const text = await resp.text();
-    return { source, ok: true, text, ms: Date.now() - t0, bytes: text.length, error: null };
-  } catch (e) {
-    return { source, ok: false, text: null, ms: Date.now() - t0, bytes: 0, error: e?.message || 'fetch failed' };
-  } finally {
-    clearTimeout(timer);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 12000);
+    try {
+      const resp = await fetchImpl(source.url, { signal: ac.signal });
+      if (resp.status === 429 || resp.status >= 500) throw new Error(`HTTP ${resp.status}`);
+      if (!resp.ok) return { source, ok: false, text: null, ms: Date.now() - t0, bytes: 0, error: `HTTP ${resp.status}` };
+      const text = await resp.text();
+      return { source, ok: true, text, ms: Date.now() - t0, bytes: text.length, error: null };
+    } catch (e) {
+      if (attempt === 0) await new Promise((r) => setTimeout(r, 900));
+      else return { source, ok: false, text: null, ms: Date.now() - t0, bytes: 0, error: e?.message || 'fetch failed' };
+    } finally {
+      clearTimeout(timer);
+    }
   }
 }
 
@@ -530,7 +575,8 @@ function buildYaml(entries, names, geoMap, proxyLines) {
 
 // ---------- 主入口：抓取全部来源 -> 去重 -> 归属地 -> 统计 -> 生成 YAML ----------
 export async function fetchAndMerge({ env = {}, fetchImpl = fetch } = {}) {
-  const fetched = await Promise.all(SOURCES.map((s) => fetchSource(s, fetchImpl)));
+  // 限制并发，避免 GitLab raw 触发 429
+  const fetched = await mapWithConcurrency(SOURCES, 4, (s) => fetchSource(s, fetchImpl));
 
   const seenKeys = new Set();
   const usedNames = new Set();

@@ -75,9 +75,10 @@ function Get-CountryFlag([string]$geo) {
     $country = ($geo -split '-')[0].Trim()
     if (-not $countryIsoMap.ContainsKey($country)) { return '' }
     $iso = $countryIsoMap[$country]
-    return -join (foreach ($ch in $iso.ToCharArray()) {
+    $chars = foreach ($ch in $iso.ToCharArray()) {
         [char]::ConvertFromUtf32(0x1F1E6 + ([int]$ch - 65))
-    })
+    }
+    return ($chars -join '')
 }
 
 # ---------- 唯一命名（自动拼国旗 + 归属地） ----------
