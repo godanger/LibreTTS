@@ -62,7 +62,7 @@ function getCountryFlag(geo) {
 
 // 顺序与 PowerShell 脚本一致，决定节点命名优先级
 export const SOURCES = [
-  ...range(2).map((i) => ({ id: `clash.meta2.${i}`, group: 'Clash Meta', kind: 'clash', url: `${BASE}/ipp/clash.meta2/${i}/config.yaml` })),
+  ...range(6).map((i) => ({ id: `clash.meta2.${i}`, group: 'Clash Meta', kind: 'clash', url: `${BASE}/ipp/clash.meta2/${i}/config.yaml` })),
   ...range(4).map((i) => ({ id: `quick.${i}`, group: 'Clash Quick', kind: 'clash', url: `${BASE}/ip/quick/${i}/config.yaml` })),
   ...range(2).map((i) => ({ id: `mieru.${i}`, group: 'Mieru', kind: 'mieru', url: `${BASE}/ipp/mieru/${i}/config.json` })),
   ...range(4).map((i) => ({ id: `hysteria.${i}`, group: 'Hysteria 1', kind: 'hysteria', url: `${BASE}/ipp/hysteria/${i}/config.json` })),

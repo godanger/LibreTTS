@@ -1,148 +1,248 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>节点统计 · 自动生成订阅链接</title>
+<title>节点统计 · 自动订阅中心</title>
 <style>
-  :root {
-    --bg: #f5f7fa;
-    --card: #ffffff;
-    --text: #1f2937;
-    --muted: #6b7280;
-    --line: #e5e7eb;
-    --primary: #2563eb;
-    --primary-soft: #eff6ff;
-    --ok: #059669;
-    --ok-soft: #ecfdf5;
-    --warn: #d97706;
-    --warn-soft: #fffbeb;
-    --err: #dc2626;
-    --err-soft: #fef2f2;
-    --shadow: 0 1px 3px rgba(15,23,42,.06), 0 8px 24px rgba(15,23,42,.04);
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
-  }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 56px; }
-  header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
-  h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: -.02em; }
-  .sub { color: var(--muted); font-size: 13px; }
-  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-  .badge.ok { background: var(--ok-soft); color: var(--ok); }
-  .badge.warn { background: var(--warn-soft); color: var(--warn); }
-  .badge.err { background: var(--err-soft); color: var(--err); }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 20px 22px; margin-bottom: 18px; }
-  .card h2 { margin: 0 0 14px; font-size: 15px; font-weight: 650; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .card h2 small { font-weight: 400; color: var(--muted); font-size: 12px; }
+:root {
+  --bg: #f3f6fb;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --text: #0f172a;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --brand: #2563eb;
+  --ok: #059669;
+  --ok-bg: #ecfdf5;
+  --warn: #d97706;
+  --warn-bg: #fffbeb;
+  --err: #dc2626;
+  --err-bg: #fef2f2;
+  --shadow: 0 1px 2px rgba(15,23,42,.04), 0 10px 30px rgba(15,23,42,.05);
+  --grad: linear-gradient(125deg, #1d4ed8 0%, #4338ca 55%, #7c3aed 100%);
+  --chart: linear-gradient(90deg, #3b82f6, #6366f1);
+}
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #111a2e;
+  --surface-2: #172238;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --line: #24324d;
+  --ok-bg: #063227;
+  --warn-bg: #332407;
+  --err-bg: #3b1216;
+  --shadow: 0 1px 2px rgba(0,0,0,.2), 0 10px 30px rgba(0,0,0,.25);
+  --chart: linear-gradient(90deg, #60a5fa, #a78bfa);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  transition: background .2s, color .2s;
+}
+.wrap { max-width: 1140px; margin: 0 auto; padding: 24px 20px 60px; }
 
-  .sub-box { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
-  .sub-box input {
-    flex: 1 1 320px; min-width: 0; padding: 11px 14px; border: 1px solid var(--line);
-    border-radius: 9px; background: #f8fafc; color: var(--text); font: 600 13px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
-  }
-  button {
-    border: 0; border-radius: 9px; padding: 10px 18px; font-size: 13px; font-weight: 600; cursor: pointer;
-    transition: transform .06s ease, opacity .15s ease;
-  }
-  button:active { transform: translateY(1px); }
-  .btn-primary { background: var(--primary); color: #fff; }
-  .btn-primary:hover { opacity: .92; }
-  .btn-ghost { background: #f1f5f9; color: var(--text); border: 1px solid var(--line); }
-  .btn-ghost:hover { background: #e2e8f0; }
-  .meta { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; color: var(--muted); font-size: 12px; }
-  .meta b { color: var(--text); font-weight: 600; }
+/* ---------- Hero ---------- */
+.hero {
+  position: relative; overflow: hidden; border-radius: 20px; padding: 28px 30px 26px;
+  background: var(--grad); color: #fff; box-shadow: 0 16px 40px rgba(37,99,235,.22);
+}
+.hero::after {
+  content: ""; position: absolute; right: -80px; top: -120px; width: 340px; height: 340px;
+  border-radius: 50%; background: rgba(255,255,255,.09); pointer-events: none;
+}
+.hero::before {
+  content: ""; position: absolute; right: 90px; bottom: -160px; width: 260px; height: 260px;
+  border-radius: 50%; background: rgba(255,255,255,.06); pointer-events: none;
+}
+.hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; position: relative; z-index: 1; }
+.hero h1 { margin: 0 0 6px; font-size: 25px; font-weight: 750; letter-spacing: -.02em; }
+.hero .desc { font-size: 13px; opacity: .86; }
+.hero-badge { display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border-radius: 999px; font-size: 12px; font-weight: 650; background: rgba(255,255,255,.18); backdrop-filter: blur(6px); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.hero-badge.ok { background: rgba(16,185,129,.25); }
+.hero-badge.warn { background: rgba(245,158,11,.25); }
+.hero-badge.err { background: rgba(239,68,68,.3); }
+.theme-btn { border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.12); color: #fff; border-radius: 9px; padding: 6px 11px; cursor: pointer; font-size: 12px; }
 
-  .grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin-bottom: 18px; }
-  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow); }
-  .kpi .label { color: var(--muted); font-size: 12px; }
-  .kpi .num { font-size: 30px; font-weight: 700; line-height: 1.25; margin-top: 4px; letter-spacing: -.03em; }
-  .kpi .foot { color: var(--muted); font-size: 11px; margin-top: 2px; }
+.sub-panel {
+  display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; margin-top: 22px; position: relative; z-index: 1;
+}
+.sub-panel input {
+  flex: 1 1 340px; min-width: 0; padding: 12px 15px; border-radius: 11px; border: 1px solid rgba(255,255,255,.25);
+  background: rgba(255,255,255,.16); color: #fff; font: 600 13px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+  backdrop-filter: blur(8px);
+}
+.sub-panel input::placeholder { color: rgba(255,255,255,.7); }
+button {
+  border: 0; border-radius: 11px; padding: 11px 17px; font-size: 13px; font-weight: 650; cursor: pointer;
+  transition: transform .06s ease, opacity .15s ease, background .15s;
+}
+button:active { transform: translateY(1px); }
+button:disabled { opacity: .55; cursor: not-allowed; }
+.btn-white { background: #fff; color: #1d4ed8; }
+.btn-white:hover { opacity: .92; }
+.btn-glass { background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.25); }
+.btn-glass:hover { background: rgba(255,255,255,.24); }
+.hero-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 17px; font-size: 12px; opacity: .88; position: relative; z-index: 1; }
+.hero-meta b { font-weight: 650; }
+.countdown { display: inline-flex; align-items: center; gap: 5px; }
 
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-  @media (max-width: 780px) { .grid { grid-template-columns: repeat(2, minmax(0,1fr)); } .two { grid-template-columns: 1fr; } }
-  .bar-row { display: grid; grid-template-columns: 118px 1fr 42px; align-items: center; gap: 10px; margin: 8px 0; font-size: 12px; }
-  .bar-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
-  .bar-row .track { height: 9px; background: #eef2f7; border-radius: 999px; overflow: hidden; }
-  .bar-row .fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #3b82f6, #60a5fa); }
-  .bar-row .val { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* ---------- KPI ---------- */
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 14px; margin: 18px 0; }
+@media (max-width: 980px) { .kpis { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+@media (max-width: 620px) { .kpis { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 15px; padding: 16px 17px; box-shadow: var(--shadow); }
+.kpi-head { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px; }
+.kpi-icon { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-size: 15px; background: var(--surface-2); }
+.kpi-num { font-size: 29px; font-weight: 750; line-height: 1.25; margin-top: 6px; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.kpi-foot { margin-top: 2px; font-size: 11px; color: var(--muted); }
 
-  table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); }
-  th { color: var(--muted); font-weight: 600; background: #f8fafc; }
-  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  .url-cell { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, Consolas, monospace; color: var(--muted); }
-  .err-text { color: var(--err); }
-  .table-wrap { overflow-x: auto; }
-  details { margin-top: 12px; font-size: 12px; color: var(--muted); }
-  summary { cursor: pointer; color: var(--primary); font-weight: 600; }
-  code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, Consolas, monospace; }
-  .toast { position: fixed; right: 20px; bottom: 20px; background: #111827; color: #fff; padding: 10px 16px; border-radius: 9px; font-size: 13px; opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none; }
-  .toast.show { opacity: 1; transform: none; }
-  .empty { color: var(--muted); text-align: center; padding: 26px 0; }
+/* ---------- Cards ---------- */
+.grid2 { display: grid; grid-template-columns: 1fr 1.25fr; gap: 18px; margin-bottom: 18px; }
+@media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; box-shadow: var(--shadow); margin-bottom: 18px; }
+.card h2 { margin: 0 0 16px; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.card h2 small { font-weight: 400; color: var(--muted); font-size: 12px; }
+
+/* ---------- Donut ---------- */
+.donut-wrap { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.donut { width: 148px; height: 148px; border-radius: 50%; flex: 0 0 148px; display: grid; place-items: center; position: relative; }
+.donut-in { width: 104px; height: 104px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; text-align: center; }
+.donut-in .n { font-size: 24px; font-weight: 750; line-height: 1.1; }
+.donut-in .t { font-size: 11px; color: var(--muted); }
+.legend { flex: 1 1 180px; display: flex; flex-direction: column; gap: 7px; }
+.legend-row { display: grid; grid-template-columns: 10px 1fr auto auto; align-items: center; gap: 9px; font-size: 12px; }
+.swatch { width: 10px; height: 10px; border-radius: 3px; }
+.legend-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.legend-val { font-weight: 650; font-variant-numeric: tabular-nums; }
+.legend-pct { color: var(--muted); width: 42px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- Bars ---------- */
+.bar-row { display: grid; grid-template-columns: 136px 1fr 44px; align-items: center; gap: 10px; margin: 9px 0; font-size: 12px; }
+.bar-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-row .track { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.bar-row .fill { height: 100%; border-radius: 999px; background: var(--chart); transition: width .4s ease; }
+.bar-row .val { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- Sources ---------- */
+.toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.search { flex: 1 1 200px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); color: var(--text); font-size: 12px; }
+.chips { display: flex; gap: 6px; }
+.chip { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); cursor: pointer; font-size: 12px; font-weight: 600; }
+.chip.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th, td { text-align: left; padding: 10px 11px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 650; background: var(--surface-2); white-space: nowrap; }
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable:hover { color: var(--brand); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.url-cell { max-width: 290px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, Consolas, monospace; color: var(--muted); }
+.err-text { color: var(--err); }
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 650; white-space: nowrap; }
+.pill.ok { background: var(--ok-bg); color: var(--ok); }
+.pill.err { background: var(--err-bg); color: var(--err); }
+.lat-bar { display: inline-flex; align-items: center; gap: 7px; }
+.lat-track { width: 52px; height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.lat-fill { height: 100%; border-radius: 99px; background: var(--ok); }
+.lat-fill.slow { background: var(--warn); }
+.group-summary { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.gchip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+.gchip b { color: var(--text); }
+
+/* ---------- Footer ---------- */
+details { margin-top: 14px; font-size: 12px; color: var(--muted); }
+summary { cursor: pointer; color: var(--brand); font-weight: 650; }
+code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, Consolas, monospace; }
+footer { text-align: center; color: var(--muted); font-size: 11px; margin-top: 22px; }
+.toast { position: fixed; right: 22px; bottom: 22px; background: #0f172a; color: #fff; padding: 11px 17px; border-radius: 10px; font-size: 13px; box-shadow: 0 10px 28px rgba(0,0,0,.22); opacity: 0; transform: translateY(10px); transition: .2s; pointer-events: none; z-index: 99; }
+.toast.show { opacity: 1; transform: none; }
+.empty { color: var(--muted); text-align: center; padding: 24px 0; }
+.skeleton { height: 12px; border-radius: 6px; background: var(--surface-2); margin: 8px 0; animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: .45; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div>
-      <h1>节点统计 · 自动订阅链接</h1>
-      <div class="sub">Cloudflare Pages 定时自动抓取 GitLab 配置 · 去重合并 · 统计展示 · 生成 Clash 订阅</div>
+  <section class="hero">
+    <div class="hero-top">
+      <div>
+        <h1>节点统计 · 自动订阅中心</h1>
+        <div class="desc">Cloudflare Pages 自动抓取 GitLab 配置 · 去重合并 · 归属地识别 · 生成 Clash 订阅</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span id="statusBadge" class="hero-badge"><span class="dot"></span>加载中</span>
+        <button class="theme-btn" id="themeBtn" type="button" title="切换深浅色">🌙</button>
+      </div>
     </div>
-    <div id="statusBadge" class="badge warn"><span class="dot"></span>加载中</div>
-  </header>
-
-  <section class="card">
-    <h2>订阅链接 <small>可直接导入 Clash / Meta / OpenClash / Shadowrocket</small></h2>
-    <div class="sub-box">
+    <div class="sub-panel">
       <input id="subUrl" readonly value="">
-      <button class="btn-primary" id="copyBtn">复制链接</button>
-      <a href="/config.yaml" target="_blank" rel="noopener"><button class="btn-ghost" type="button">查看 YAML</button></a>
-      <button class="btn-ghost" id="refreshBtn" type="button">立即刷新</button>
+      <button class="btn-white" id="copyBtn" type="button">📋 复制订阅链接</button>
+      <a href="/config.yaml" target="_blank" rel="noopener"><button class="btn-glass" type="button">查看 YAML</button></a>
+      <button class="btn-glass" id="refreshBtn" type="button">↻ 立即刷新</button>
     </div>
-    <div class="meta" id="metaLine">正在获取统计信息…</div>
+    <div class="hero-meta" id="metaLine">正在获取统计信息…</div>
   </section>
 
-  <div class="grid">
-    <div class="kpi"><div class="label">合并后节点总数</div><div class="num" id="kpiTotal">-</div><div class="foot">已自动去重</div></div>
-    <div class="kpi"><div class="label">有效来源</div><div class="num" id="kpiSources">-</div><div class="foot" id="kpiSourcesFoot">-</div></div>
-    <div class="kpi"><div class="label">协议类型</div><div class="num" id="kpiTypes">-</div><div class="foot">种协议</div></div>
-    <div class="kpi"><div class="label">订阅拉取次数</div><div class="num" id="kpiHits">-</div><div class="foot" id="kpiHitsFoot">绑定 STATS_KV 后统计</div></div>
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-head"><span>合并后节点</span><span class="kpi-icon">🌐</span></div><div class="kpi-num" id="kpiTotal">-</div><div class="kpi-foot">已自动去重</div></div>
+    <div class="kpi"><div class="kpi-head"><span>有效来源</span><span class="kpi-icon">📡</span></div><div class="kpi-num" id="kpiSources">-</div><div class="kpi-foot" id="kpiSourcesFoot">-</div></div>
+    <div class="kpi"><div class="kpi-head"><span>协议类型</span><span class="kpi-icon">⚡</span></div><div class="kpi-num" id="kpiTypes">-</div><div class="kpi-foot">种协议</div></div>
+    <div class="kpi"><div class="kpi-head"><span>覆盖国家/地区</span><span class="kpi-icon">🗺️</span></div><div class="kpi-num" id="kpiRegions">-</div><div class="kpi-foot" id="kpiGeoFoot">归属地识别</div></div>
+    <div class="kpi"><div class="kpi-head"><span>订阅拉取次数</span><span class="kpi-icon">📈</span></div><div class="kpi-num" id="kpiHits">-</div><div class="kpi-foot" id="kpiHitsFoot">绑定 STATS_KV 后统计</div></div>
   </div>
 
-  <div class="two">
+  <div class="grid2">
     <section class="card">
-      <h2>协议分布 <small>按节点类型</small></h2>
-      <div id="typeBars"><div class="empty">加载中…</div></div>
+      <h2>协议分布 <small>按节点类型占比</small></h2>
+      <div id="donutWrap"><div class="skeleton" style="height:150px"></div></div>
     </section>
     <section class="card">
-      <h2>地区分布 <small>Top 10</small></h2>
-      <div id="regionBars"><div class="empty">加载中…</div></div>
+      <h2>地区分布 <small>Top 10 · 按国家/城市</small></h2>
+      <div id="regionBars"><div class="skeleton" style="height:150px"></div></div>
     </section>
   </div>
 
   <section class="card">
     <h2>来源明细 <small id="sourceHint"></small></h2>
+    <div class="group-summary" id="groupSummary"></div>
+    <div class="toolbar">
+      <input class="search" id="searchInput" placeholder="搜索来源 ID、分组、错误…">
+      <div class="chips">
+        <button class="chip active" data-filter="all">全部</button>
+        <button class="chip" data-filter="ok">正常</button>
+        <button class="chip" data-filter="fail">异常</button>
+      </div>
+    </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>分组</th><th>来源 ID</th><th>状态</th><th class="num">节点</th><th class="num">耗时</th><th class="num">大小</th><th>地址 / 错误</th></tr></thead>
+        <thead><tr>
+          <th class="sortable" data-sort="group">分组</th>
+          <th class="sortable" data-sort="id">来源 ID</th>
+          <th>状态</th>
+          <th class="num sortable" data-sort="count">节点</th>
+          <th class="num sortable" data-sort="ms">耗时</th>
+          <th class="num sortable" data-sort="bytes">大小</th>
+          <th>地址 / 错误</th>
+        </tr></thead>
         <tbody id="sourceRows"><tr><td colspan="7" class="empty">加载中…</td></tr></tbody>
       </table>
     </div>
     <details>
-      <summary>如何启用跨节点缓存与访问次数统计（可选）</summary>
+      <summary>如何启用跨节点缓存、访问统计与更稳定的归属地（可选）</summary>
       <p style="margin:8px 0 0">在 Cloudflare 面板创建两个 KV 命名空间，并在 Pages 项目「设置 → 函数 → KV 绑定」中绑定：</p>
       <ul style="margin:6px 0;padding-left:20px">
-        <li>变量名 <code>SUB_CACHE</code>：缓存合并结果 30 分钟，减少重复抓取。</li>
+        <li>变量名 <code>SUB_CACHE</code>：缓存合并结果 30 分钟、归属地缓存 7 天，显著减少重复抓取与 IP 库限流。</li>
         <li>变量名 <code>STATS_KV</code>：统计订阅链接被拉取的总次数与今日次数。</li>
-        <li>可选环境变量 <code>REFRESH_TOKEN</code>：带 token 手动刷新可绕过 60 秒冷却；<code>GEO_ENABLED=false</code> 可关闭归属地查询；<code>GEO_SOURCE=ipwho</code> 强制只走 HTTPS 归属地源。</li>
-        <li>归属地结果会缓存 7 天，避免反复请求外部 IP 库被限流。</li>
+        <li>可选环境变量 <code>REFRESH_TOKEN</code>：带 token 手动刷新可绕过 60 秒冷却；<code>GEO_ENABLED=false</code> 关闭归属地；<code>GEO_SOURCE=ipwho</code> 强制只用 HTTPS 归属地源。</li>
       </ul>
     </details>
   </section>
+
+  <footer id="footerLine">Cloudflare Pages · 自动统计与订阅生成</footer>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -151,144 +251,243 @@ const $ = (id) => document.getElementById(id);
 const isLocalPreview = location.protocol === 'file:';
 const subUrl = isLocalPreview ? '部署后生成：https://你的项目名.pages.dev/config.yaml' : location.origin + '/config.yaml';
 $('subUrl').value = subUrl;
+
+// 主题切换
+const savedTheme = localStorage.getItem('sub-theme') || 'light';
+document.documentElement.dataset.theme = savedTheme;
+$('themeBtn').textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+$('themeBtn').onclick = () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem('sub-theme', next);
+  $('themeBtn').textContent = next === 'dark' ? '☀️' : '🌙';
+};
+
 if (isLocalPreview) {
   $('copyBtn').disabled = true;
   $('refreshBtn').disabled = true;
-  $('copyBtn').style.opacity = $('refreshBtn').style.opacity = '.5';
 }
+
+const PALETTE = ['#3b82f6','#8b5cf6','#06b6d4','#10b981','#f59e0b','#ef4444','#ec4899','#6366f1','#14b8a6','#f97316','#84cc16','#a855f7'];
+const COUNTRY_FLAG = {
+  '美国':'🇺🇸','中国':'🇨🇳','中国香港':'🇨🇳','中国澳门':'🇨🇳','中国台湾':'🇨🇳',
+  '日本':'🇯🇵','韩国':'🇰🇷','法国':'🇫🇷','德国':'🇩🇪','英国':'🇬🇧','加拿大':'🇨🇦',
+  '澳大利亚':'🇦🇺','新西兰':'🇳🇿','新加坡':'🇸🇬','马来西亚':'🇲🇾','泰国':'🇹🇭',
+  '越南':'🇻🇳','印度尼西亚':'🇮🇩','菲律宾':'🇵🇭','印度':'🇮🇳','俄罗斯':'🇷🇺',
+  '荷兰':'🇳🇱','瑞士':'🇨🇭','意大利':'🇮🇹','西班牙':'🇪🇸','瑞典':'🇸🇪','波兰':'🇵🇱',
+  '巴西':'🇧🇷','墨西哥':'🇲🇽','南非':'🇿🇦','土耳其':'🇹🇷','阿联酋':'🇦🇪'
+};
+const flagOf = (geo) => COUNTRY_FLAG[String(geo || '').split('-')[0].trim()] || '🌍';
 
 function toast(msg) {
   const el = $('toast');
   el.textContent = msg;
   el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 2200);
+  setTimeout(() => el.classList.remove('show'), 2400);
 }
-
-function bars(container, obj, limit = 10) {
-  const entries = Object.entries(obj || {}).slice(0, limit);
-  if (!entries.length) { container.innerHTML = '<div class="empty">暂无数据</div>'; return; }
-  const max = Math.max(...entries.map(([, v]) => v), 1);
-  container.innerHTML = entries.map(([k, v]) => `
-    <div class="bar-row">
-      <div class="name" title="${escapeHtml(k)}">${escapeHtml(k)}</div>
-      <div class="track"><div class="fill" style="width:${Math.max(4, (v / max) * 100)}%"></div></div>
-      <div class="val">${v}</div>
-    </div>`).join('');
-}
-
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 }
-
 function fmtTime(iso) {
   if (!iso) return '-';
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? '-' : d.toLocaleString('zh-CN', { hour12: false });
 }
 
+let state = { sources: [], filter: 'all', search: '', sortKey: 'group', sortAsc: true, nextRefreshAt: null };
+
+function renderDonut(byType, total) {
+  const entries = Object.entries(byType || {}).slice(0, 10);
+  if (!entries.length) { $('donutWrap').innerHTML = '<div class="empty">暂无数据</div>'; return; }
+  let acc = 0;
+  const stops = entries.map(([, v], i) => {
+    const from = acc / total * 360;
+    acc += v;
+    const to = acc / total * 360;
+    return `${PALETTE[i % PALETTE.length]} ${from}deg ${to}deg`;
+  }).join(', ');
+  $('donutWrap').innerHTML = `
+    <div class="donut" style="background:conic-gradient(${stops})">
+      <div class="donut-in"><div class="n">${total}</div><div class="t">总节点</div></div>
+    </div>
+    <div class="legend">${entries.map(([k, v], i) => `
+      <div class="legend-row">
+        <span class="swatch" style="background:${PALETTE[i % PALETTE.length]}"></span>
+        <span class="legend-name" title="${escapeHtml(k)}">${escapeHtml(k)}</span>
+        <span class="legend-val">${v}</span>
+        <span class="legend-pct">${Math.round(v / total * 100)}%</span>
+      </div>`).join('')}</div>`;
+}
+
+function renderRegions(byRegion) {
+  const entries = Object.entries(byRegion || {}).slice(0, 10);
+  if (!entries.length) { $('regionBars').innerHTML = '<div class="empty">暂无归属地数据（不影响订阅）</div>'; return; }
+  const max = Math.max(...entries.map(([, v]) => v), 1);
+  $('regionBars').innerHTML = entries.map(([k, v]) => `
+    <div class="bar-row">
+      <div class="name" title="${escapeHtml(k)}">${flagOf(k)} ${escapeHtml(k)}</div>
+      <div class="track"><div class="fill" style="width:${Math.max(4, v / max * 100)}%"></div></div>
+      <div class="val">${v}</div>
+    </div>`).join('');
+}
+
+function renderGroups(byGroup) {
+  const entries = Object.entries(byGroup || {});
+  $('groupSummary').innerHTML = entries.map(([name, g]) => `
+    <span class="gchip">${escapeHtml(name)} <b>${g.ok}/${g.ok + g.failed}</b> · ${g.nodes} 节点</span>`).join('');
+}
+
+function renderSources() {
+  let rows = state.sources.slice();
+  if (state.filter !== 'all') rows = rows.filter((s) => state.filter === 'ok' ? s.ok : !s.ok);
+  if (state.search) {
+    const q = state.search.toLowerCase();
+    rows = rows.filter((s) => [s.group, s.id, s.url, s.error].join(' ').toLowerCase().includes(q));
+  }
+  const k = state.sortKey;
+  rows.sort((a, b) => {
+    const av = a[k], bv = b[k];
+    const r = typeof av === 'number' ? av - bv : String(av || '').localeCompare(String(bv || ''));
+    return state.sortAsc ? r : -r;
+  });
+  const maxMs = Math.max(...state.sources.map((s) => s.ms || 0), 1);
+  $('sourceRows').innerHTML = rows.map((s) => {
+    const pct = Math.max(5, Math.round((s.ms || 0) / maxMs * 100));
+    return `<tr>
+      <td>${escapeHtml(s.group)}</td>
+      <td>${escapeHtml(s.id)}</td>
+      <td><span class="pill ${s.ok ? 'ok' : 'err'}">${s.ok ? '正常' : '失败'}</span></td>
+      <td class="num">${s.count}</td>
+      <td class="num"><span class="lat-bar"><span class="lat-track"><span class="lat-fill ${s.ms > 3000 ? 'slow' : ''}" style="width:${pct}%"></span></span>${s.ms} ms</span></td>
+      <td class="num">${(s.bytes / 1024).toFixed(1)} KB</td>
+      <td class="url-cell ${s.ok ? '' : 'err-text'}" title="${escapeHtml(s.error || s.url)}">${escapeHtml(s.error || s.url)}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7" class="empty">没有匹配的来源</td></tr>';
+}
+
 function render(d) {
   const badge = $('statusBadge');
   if (d.failedSources > 0) {
-    badge.className = 'badge warn';
+    badge.className = 'hero-badge warn';
     badge.innerHTML = '<span class="dot"></span>部分来源异常';
   } else {
-    badge.className = 'badge ok';
+    badge.className = 'hero-badge ok';
     badge.innerHTML = '<span class="dot"></span>运行正常';
   }
 
-  $('kpiTotal').textContent = d.total ?? '-';
+  const total = d.total ?? 0;
+  $('kpiTotal').textContent = total;
   $('kpiSources').textContent = `${d.okSources ?? '-'} / ${d.sourceCount ?? d.sources?.length ?? '-'}`;
   $('kpiSourcesFoot').textContent = d.failedSources ? `${d.failedSources} 个来源失败` : '全部来源可用';
   $('kpiTypes').textContent = Object.keys(d.byType || {}).length;
+  $('kpiRegions').textContent = Object.keys(d.byCountry || {}).length;
+  $('kpiGeoFoot').textContent = d.geoAvailable ? '已识别国家/城市' : '未启用（不影响订阅）';
 
   const hits = d.hits;
   $('kpiHits').textContent = hits ? hits.total : '-';
-  $('kpiHitsFoot').textContent = hits
-    ? `今日 ${hits.today} 次 · 最近 ${fmtTime(hits.lastHitAt)}`
-    : '绑定 STATS_KV 后统计';
+  $('kpiHitsFoot').textContent = hits ? `今日 ${hits.today} 次 · ${fmtTime(hits.lastHitAt)}` : '绑定 STATS_KV 后统计';
 
-  const cacheLabel = { kv: 'KV 缓存', 'cache-api': '边缘缓存', memory: '内存缓存', origin: '实时抓取', none: '实时抓取' }[d.cacheSource] || d.cacheSource;
+  const cacheLabel = { kv: 'KV 缓存', 'cache-api': '边缘缓存', memory: '内存缓存', origin: '实时抓取', none: '实时抓取' }[d.cacheSource] || d.cacheSource || '-';
+  state.nextRefreshAt = d.nextRefreshAt || null;
   $('metaLine').innerHTML = `
     <span>生成时间：<b>${fmtTime(d.generatedAt)}</b></span>
-    <span>下次自动更新：<b>${fmtTime(d.nextRefreshAt)}</b></span>
     <span>当前数据：<b>${escapeHtml(cacheLabel)}</b></span>
-    <span>归属地：<b>${d.geoAvailable ? '已启用' : '未启用（不影响订阅）'}</b></span>`;
+    <span class="countdown">⏱ 下次更新：<b id="cdText">--:--</b></span>
+    <span>归属地：<b>${d.geoAvailable ? '已启用' : '未启用'}</b></span>`;
+  updateCountdown();
 
-  bars($('typeBars'), d.byType, 12);
-  bars($('regionBars'), d.byRegion, 10);
-  $('sourceHint').textContent = `共 ${d.sources?.length || 0} 个源 · ${d.okSources} 成功 / ${d.failedSources} 失败`;
+  renderDonut(d.byType, total || 1);
+  renderRegions(d.byRegion);
+  renderGroups(d.byGroup);
+  state.sources = d.sources || [];
+  $('sourceHint').textContent = `共 ${state.sources.length} 个源 · ${d.okSources} 成功 / ${d.failedSources} 失败`;
+  renderSources();
 
-  $('sourceRows').innerHTML = (d.sources || []).map((s) => `
-    <tr>
-      <td>${escapeHtml(s.group)}</td>
-      <td>${escapeHtml(s.id)}</td>
-      <td>${s.ok ? '<span class="badge ok">正常</span>' : '<span class="badge err">失败</span>'}</td>
-      <td class="num">${s.count}</td>
-      <td class="num">${s.ms} ms</td>
-      <td class="num">${(s.bytes / 1024).toFixed(1)} KB</td>
-      <td class="url-cell" title="${escapeHtml(s.error || s.url)}">${escapeHtml(s.error || s.url)}</td>
-    </tr>`).join('') || '<tr><td colspan="7" class="empty">暂无来源数据</td></tr>';
+  $('footerLine').innerHTML = `Cloudflare Pages · 缓存 ${escapeHtml(cacheLabel)} · KV ${d.kvEnabled?.subCache ? '已绑定' : '未绑定'} / 统计 ${d.kvEnabled?.statsKv ? '已绑定' : '未绑定'}`;
 }
+
+function updateCountdown() {
+  const el = $('cdText');
+  if (!el) return;
+  if (!state.nextRefreshAt) { el.textContent = '30:00'; return; }
+  const diff = Math.max(0, Math.floor((Date.parse(state.nextRefreshAt) - Date.now()) / 1000));
+  const m = String(Math.floor(diff / 60)).padStart(2, '0');
+  const s = String(diff % 60).padStart(2, '0');
+  el.textContent = `${m}:${s}`;
+}
+setInterval(updateCountdown, 1000);
 
 function renderLocalDemo() {
   render({
     total: 22, okSources: 24, failedSources: 0, sourceCount: 24,
     byType: { hysteria: 11, hysteria2: 4, vless: 4, shadowquic: 2, mieru: 1 },
-    byRegion: { '美国-圣何塞': 6, '法国-巴黎': 3, '美国-纽约': 2, '中国香港': 2, '日本-东京': 1 },
+    byRegion: { '美国-圣荷西': 6, '法国-巴黎': 3, '美国-紐約': 2, '中国香港': 2, '日本-东京': 1, '德国-法兰克福': 1 },
+    byCountry: { '美国': 8, '法国': 3, '中国香港': 2, '日本': 1, '德国': 1 },
+    byGroup: { 'Clash Meta': { ok: 6, failed: 0, nodes: 1 }, 'Clash Quick': { ok: 4, failed: 0, nodes: 4 }, 'Hysteria 1': { ok: 4, failed: 0, nodes: 4 } },
     generatedAt: new Date().toISOString(),
     nextRefreshAt: new Date(Date.now() + 1800000).toISOString(),
     cacheSource: 'origin', cached: false, geoAvailable: true, hits: null,
-    sources: Array.from({ length: 24 }, (_, i) => ({ id: 'source-' + (i + 1), group: '示例', ok: true, count: 1, ms: 120 + i * 7, bytes: 2400, url: 'https://gitlab.com/...' })),
+    sources: Array.from({ length: 24 }, (_, i) => ({
+      id: `source-${i + 1}`, group: ['Clash Meta','Clash Quick','Hysteria 1','Hysteria 2','Xray','ShadowQUIC','sing-box'][i % 7],
+      ok: i !== 17, count: i === 17 ? 0 : 1, ms: 120 + i * 37, bytes: 1800 + i * 210,
+      url: 'https://gitlab.com/free9999/ipupdate/...', error: i === 17 ? 'HTTP 429' : null
+    })),
+    kvEnabled: { subCache: false, statsKv: false },
   });
   $('metaLine').innerHTML = '<b>本地静态预览（示例数据）</b>：部署到 Cloudflare Pages 后自动显示实时节点统计与订阅链接。';
-  $('statusBadge').className = 'badge warn';
+  $('statusBadge').className = 'hero-badge warn';
   $('statusBadge').innerHTML = '<span class="dot"></span>示例预览';
 }
 
 async function load(url = '/api/stats') {
-  if (location.protocol === 'file:') { renderLocalDemo(); return; }
+  if (isLocalPreview) { renderLocalDemo(); return; }
   try {
     const r = await fetch(url, { cache: 'no-store' });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
     render(d);
   } catch (e) {
-    $('statusBadge').className = 'badge err';
+    $('statusBadge').className = 'hero-badge err';
     $('statusBadge').innerHTML = '<span class="dot"></span>获取失败';
     $('metaLine').textContent = '统计接口请求失败：' + e.message;
   }
 }
 
 $('copyBtn').onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(subUrl);
-    toast('订阅链接已复制');
-  } catch (_) {
-    $('subUrl').select();
-    document.execCommand('copy');
-    toast('订阅链接已复制');
-  }
+  try { await navigator.clipboard.writeText(subUrl); }
+  catch (_) { $('subUrl').select(); document.execCommand('copy'); }
+  toast('订阅链接已复制');
 };
 
 $('refreshBtn').onclick = async () => {
   const btn = $('refreshBtn');
-  btn.disabled = true;
-  btn.textContent = '刷新中…';
+  btn.disabled = true; btn.textContent = '刷新中…';
   try {
     const r = await fetch('/api/refresh', { cache: 'no-store' });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
     render(d);
     toast(d.cooldown ? `缓存有效，${d.waitSeconds} 秒后可强制刷新` : '已重新抓取并统计');
-  } catch (e) {
-    toast('刷新失败：' + e.message);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = '立即刷新';
-  }
+  } catch (e) { toast('刷新失败：' + e.message); }
+  finally { btn.disabled = false; btn.textContent = '↻ 立即刷新'; }
 };
 
+$('searchInput').oninput = (e) => { state.search = e.target.value.trim(); renderSources(); };
+document.querySelectorAll('.chip').forEach((btn) => btn.onclick = () => {
+  document.querySelectorAll('.chip').forEach((b) => b.classList.remove('active'));
+  btn.classList.add('active');
+  state.filter = btn.dataset.filter;
+  renderSources();
+});
+document.querySelectorAll('th.sortable').forEach((th) => th.onclick = () => {
+  const k = th.dataset.sort;
+  state.sortAsc = state.sortKey === k ? !state.sortAsc : true;
+  state.sortKey = k;
+  renderSources();
+});
+
 load();
+if (!isLocalPreview) setInterval(() => load(), 5 * 60 * 1000);
 </script>
 </body>
 </html>

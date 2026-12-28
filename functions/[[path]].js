@@ -1,8 +1,8 @@
 // Cloudflare Pages Functions：自动统计节点并生成 Clash 订阅链接
 import { fetchAndMerge, saveGeoCache, CACHE_TTL_SECONDS, SOURCES } from './_lib/merge.js';
 
-const CACHE_KEY = 'merged:config:v5'; // v5: 归属地缓存 + ipwho.is HTTPS 兜底
-const CACHE_URL = 'https://subscription.internal/__merged_v5__';
+const CACHE_KEY = 'merged:config:v6'; // v6: Clash Meta 来源扩展到 1-6
+const CACHE_URL = 'https://subscription.internal/__merged_v6__';
 const REFRESH_COOLDOWN_MS = 60 * 1000;
 
 const SUB_PATHS = new Set(['/config.yaml', '/sub', '/clash', '/clash.yaml', '/subscription']);
