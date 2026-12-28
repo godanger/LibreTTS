@@ -99,7 +99,7 @@ function Get-UniqueName([string]$base, [string]$ipForGeo = $null) {
 
 # ---------- 1. Clash Meta 节点 ----------
 $clashUrls = @(
-    for ($i = 1; $i -le 2; $i++) {
+    for ($i = 1; $i -le 6; $i++) {
         "https://gitlab.com/free9999/ipupdate/-/raw/master/backup/img/1/2/ipp/clash.meta2/$i/config.yaml"
     }
     for ($q = 1; $q -le 4; $q++) {
